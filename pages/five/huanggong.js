@@ -19,7 +19,7 @@ document.querySelectorAll('.tab-item').forEach(item => {
         // 如果切换到框架结构tab，初始化结构图表
         if (tabId === 'structure') {
             initStructureOverviewChart();
-            initStructureCharts('hemudu'); // 默认初始化河姆渡图表
+            initStructureCharts('changan'); // 默认初始化长安大明宫图表
         }
         //如果切换到材料tab，初始化材料图表
         if (tabId === 'material') {
