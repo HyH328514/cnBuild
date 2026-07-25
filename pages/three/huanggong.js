@@ -1,53 +1,10 @@
-// 外层tab栏切换逻辑（无修改，保留原有逻辑）
-document.querySelectorAll('.tab-item').forEach(item => {
-    item.addEventListener('click', function() {
-        document.querySelectorAll('.tab-item').forEach(tab => tab.classList.remove('active'));
-        this.classList.add('active');
-        const tabId = this.dataset.tab;
-        document.querySelectorAll('.content-item').forEach(content => content.classList.remove('active'));
-        document.getElementById(tabId).classList.add('active');
-        
-        if (tabId === 'function') {
-            initFunctionChart();
-        }
-        if (tabId === 'structure') {
-            initStructureOverviewChart();
-            initStructureCharts('hemudu');
-        }
-        if (tabId === 'material') {
-            initMaterialPieChart();
-        }
-    });
-});
-
-// 框架结构内部按钮交互（无修改，保留原有逻辑）
-document.querySelectorAll('.struct-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        document.querySelectorAll('.struct-btn').forEach(b => b.classList.remove('active'));
-        this.classList.add('active');
-        const structType = this.dataset.type;
-        document.querySelectorAll('.detail-item').forEach(item => item.classList.remove('active'));
-        document.getElementById(`${structType}-detail`).classList.add('active');
-        initStructureCharts(structType);
-    });
-});
-
-// 回到首页函数（无修改）
-function goHome() {
-    window.location.href = '../../index.html';
-}
-
-// 页面加载初始化（无修改）
-window.onload = function() {
-    initMaterialPieChart();
-};
+// 页面交互与默认图表初始化（公共逻辑见 js/common/page-common.js）
+initTabbedChartPage({ defaultStructType: 'hemudu' });
 
 // 1. 建筑材料占比饼图（修改为秦汉数据）
 function initMaterialPieChart() {
-    if (typeof echarts === 'undefined' || !document.getElementById('pieChart')) {
-        return;
-    }
-    let myChart = echarts.init(document.getElementById('pieChart'));
+    const myChart = createChart('pieChart');
+    if (!myChart) return;
     // 秦汉皇宫建筑材料占比数据
     let data = [
         { value: 35, name: '珍贵木材（楠木/柏木/紫檀）' },
@@ -96,16 +53,12 @@ function initMaterialPieChart() {
     };
 
     myChart.setOption(option);
-    window.addEventListener('resize', function() {
-        myChart.resize();
-    });
 }
 
 // 2. 框架结构-秦汉皇宫类型占比（修改为咸阳宫/未央宫数据）
 function initStructureOverviewChart() {
-    const chartDom = document.getElementById('structureOverviewPieChart');
-    if (!chartDom) return;
-    const myChart = echarts.init(chartDom);
+    const myChart = createChart('structureOverviewPieChart');
+    if (!myChart) return;
     const option = {
         tooltip: {
             trigger: 'item',
@@ -151,11 +104,8 @@ function initStructureOverviewChart() {
             }
         ]
     };
-    
+
     myChart.setOption(option);
-    window.addEventListener('resize', () => {
-        myChart.resize();
-    });
 }
 
 // 3. 框架结构-柱状图+饼图数据（修改为秦汉数据）
@@ -163,9 +113,10 @@ function initStructureCharts(type) {
     const barDom = document.getElementById('structureBarChart');
     const pieDom = document.getElementById('structurePieChart');
     if (!barDom || !pieDom) return;
-    
-    const barChart = echarts.init(barDom);
-    const pieChart = echarts.init(pieDom);
+
+    const barChart = createChart('structureBarChart');
+    const pieChart = createChart('structurePieChart');
+    if (!barChart || !pieChart) return;
 
     // 咸阳宫（秦代）/未央宫（汉代）数据配置
     const hemuduBarData = { // 咸阳宫（秦代）
@@ -251,17 +202,12 @@ function initStructureCharts(type) {
     barChart.setOption(barOption);
     pieChart.setOption(pieOption);
 
-    window.addEventListener('resize', () => {
-        barChart.resize();
-        pieChart.resize();
-    });
 }
 
 // 4. 功能板块图表（修改为秦汉功能占比）
 function initFunctionChart() {
-    const chartDom = document.getElementById('functionChart');
-    if (!chartDom) return;
-    const myChart = echarts.init(chartDom);
+    const myChart = createChart('functionChart');
+    if (!myChart) return;
     const option = {
         title: {
             text: '秦汉皇宫功能占比',
@@ -299,7 +245,4 @@ function initFunctionChart() {
         ]
     };
     myChart.setOption(option);
-    window.addEventListener('resize', () => {
-        myChart.resize();
-    });
 }
