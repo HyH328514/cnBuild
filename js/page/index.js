@@ -226,17 +226,19 @@ function initCarousel() {
       // 判断当前li应该显示文本还是图片（交替逻辑）
       const isText = baseIndex % 2 === 0; // 偏移+li索引 偶数列文本，奇数列图片
       
+      li.textContent = '';
       if (isText) {
         // 生成文本div
-        li.innerHTML = `
-          <div class="text-item">${s_textData[folderName][textIndex] || '暂无文本信息'}</div>
-        `;
+        const textEl = document.createElement('div');
+        textEl.className = 'text-item';
+        textEl.textContent = s_textData[folderName][textIndex] || '暂无文本信息';
+        li.appendChild(textEl);
       } else {
         // 生成图片img（修正图片路径：适配index.html在根目录的结构）
-        const imgSrc = `./assets/img/${folderName}/img${cycleIndex}.webp`;
-        li.innerHTML = `
-          <img src="${imgSrc}" alt="时期图片${cycleIndex}">
-        `;
+        const imgEl = document.createElement('img');
+        imgEl.src = `./assets/img/${folderName}/img${cycleIndex}.webp`;
+        imgEl.alt = `时期图片${cycleIndex}`;
+        li.appendChild(imgEl);
       }
     });
   }
@@ -312,22 +314,31 @@ function initTimeline() {
       item.buildings.forEach(building => {
         const z_itemEl = document.createElement('div');
         z_itemEl.className = 'z_popup-item';
-        z_itemEl.innerHTML = `
-          <span class="z_popup-item-icon">${building.icon}</span>
-          <div class="z_popup-item-text">
-            <strong>${building.name}</strong><br>
-            <small style="font-size: 0.8rem; opacity: 0.7;">${building.description}</small>
-          </div>
-        `;
+        const z_iconEl = document.createElement('span');
+        z_iconEl.className = 'z_popup-item-icon';
+        z_iconEl.textContent = building.icon;
+
+        const z_textEl = document.createElement('div');
+        z_textEl.className = 'z_popup-item-text';
+        const z_nameEl = document.createElement('strong');
+        z_nameEl.textContent = building.name;
+        const z_descEl = document.createElement('small');
+        z_descEl.style.fontSize = '0.8rem';
+        z_descEl.style.opacity = '0.7';
+        z_descEl.textContent = building.description;
+        z_textEl.appendChild(z_nameEl);
+        z_textEl.appendChild(document.createElement('br'));
+        z_textEl.appendChild(z_descEl);
+
+        z_itemEl.appendChild(z_iconEl);
+        z_itemEl.appendChild(z_textEl);
+
         building.url = `./pages/${timeNodeFolders[index]}/${building.htmlName}`; // 构建URL路径
-        console.log(building.url);
         z_itemEl.addEventListener('click', (e) => {
           e.stopPropagation();
           // 先判断 url ，存在就跳转，不存在则提示
           if (building.url) {
-            console.log(building.url);
-            location.href = `${building.url}`;
-            
+            location.href = building.url;
           } else {
             alert(`暂无${item.timeLabel}${building.name}的相关页面`);
           }
