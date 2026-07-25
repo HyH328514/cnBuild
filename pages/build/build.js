@@ -61,10 +61,13 @@ let selectedQuestions = []; // 随机选中的题目
 function initGame() {
     score = 0;
     currentQuestionIndex = 0;
-    document.querySelector('.score-count').textContent = score;
+    CNGuard.requireSelector('.score-count', '得分显示').textContent = score;
     
     // 根据难度随机选择题目
     selectedQuestions = shuffleArray([...GJ_QUESTIONS]).slice(0, gameLevel);
+    if (selectedQuestions.length === 0) {
+        throw new Error(`题库为空或难度值无效（gameLevel=${gameLevel}）`);
+    }
     
     // 新增：更新进度条和题目计数
     updateProgress();
@@ -86,9 +89,9 @@ function shuffleArray(array) {
 
 // 渲染当前题目
 function renderCurrentQuestion() {
-    const questionCard = document.querySelector('.question-card');
-    const questionText = questionCard.querySelector('.question-text');
-    const optionsContainer = questionCard.querySelector('.options');
+    const questionCard = CNGuard.requireSelector('.question-card', '题目卡片');
+    const questionText = CNGuard.requireSelector('.question-text', '题干', questionCard);
+    const optionsContainer = CNGuard.requireSelector('.options', '选项容器', questionCard);
     
     // 清空选项容器
     optionsContainer.innerHTML = '';
@@ -97,13 +100,16 @@ function renderCurrentQuestion() {
     if (currentQuestionIndex >= selectedQuestions.length) {
         // 新增：设置最终得分和等级
         setFinalScoreLevel();
-        document.querySelector('.final-score').textContent = score;
-        document.querySelector('.success-modal').style.display = 'flex';
+        CNGuard.requireSelector('.final-score', '最终得分').textContent = score;
+        CNGuard.requireSelector('.success-modal', '通关弹窗').style.display = 'flex';
         return;
     }
     
     // 获取当前题目
     const currentQ = selectedQuestions[currentQuestionIndex];
+    if (!currentQ || !Array.isArray(currentQ.options)) {
+        throw new Error(`第 ${currentQuestionIndex + 1} 题数据缺失或格式错误`);
+    }
     questionText.textContent = currentQ.question;
     
     // 生成选项按钮
@@ -114,7 +120,7 @@ function renderCurrentQuestion() {
         btn.dataset.index = index;
         
         // 绑定点击事件
-        btn.addEventListener('click', () => checkAnswer(index, btn));
+        btn.addEventListener('click', CNGuard.guard('提交答案', () => checkAnswer(index, btn)));
         optionsContainer.appendChild(btn);
     });
 }
@@ -123,6 +129,9 @@ function renderCurrentQuestion() {
 function checkAnswer(selectedIndex, btn) {
     const currentQ = selectedQuestions[currentQuestionIndex];
     const allOptions = document.querySelectorAll('.option-btn');
+    if (!currentQ || !allOptions[currentQ.answer]) {
+        throw new Error(`第 ${currentQuestionIndex + 1} 题的正确答案索引无效（answer=${currentQ && currentQ.answer}）`);
+    }
     
     // 禁用所有选项
     allOptions.forEach(btn => btn.disabled = true);
@@ -132,7 +141,7 @@ function checkAnswer(selectedIndex, btn) {
         playSound('success'); // 正确音效
         btn.classList.add('correct');
         score += 10; // 每题10分
-        document.querySelector('.score-count').textContent = score;
+        CNGuard.requireSelector('.score-count', '得分显示').textContent = score;
     } else {
         playSound('error'); // 错误音效
         btn.classList.add('wrong');
@@ -140,26 +149,26 @@ function checkAnswer(selectedIndex, btn) {
         allOptions[currentQ.answer].classList.add('correct');
     }
     
-    // 延迟进入下一题
-    setTimeout(() => {
+    // 延迟进入下一题（setTimeout 中的异常无法被调用方 catch，单独上报）
+    setTimeout(CNGuard.guard('加载下一题', () => {
         currentQuestionIndex++;
         // 新增：更新进度和计数
         updateProgress();
         updateQuestionCount();
         renderCurrentQuestion();
-    }, 1500);
+    }), 1500);
 }
 
 // 新增：更新答题进度条
 function updateProgress() {
-    const progressFill = document.querySelector('.progress-fill');
+    const progressFill = CNGuard.requireSelector('.progress-fill', '进度条');
     const progress = (currentQuestionIndex / selectedQuestions.length) * 100;
     progressFill.style.width = `${progress}%`;
 }
 
 // 新增：更新题目计数（如 1/3）
 function updateQuestionCount() {
-    const questionCount = document.querySelector('.question-count');
+    const questionCount = CNGuard.requireSelector('.question-count', '题目计数');
     questionCount.textContent = `${currentQuestionIndex + 1}/${selectedQuestions.length}`;
 }
 
@@ -179,7 +188,7 @@ function playSound(type) {
 
 // 新增：设置最终得分等级
 function setFinalScoreLevel() {
-    const scoreLevel = document.querySelector('.score-level');
+    const scoreLevel = CNGuard.requireSelector('.score-level', '得分等级');
     const totalScore = gameLevel * 10;
     const scoreRatio = score / totalScore;
     
@@ -200,26 +209,34 @@ function setFinalScoreLevel() {
 
 // 事件绑定
 document.addEventListener('DOMContentLoaded', () => {
-    // 难度选择
-    document.querySelectorAll('.diff-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            gameLevel = parseInt(btn.dataset.level);
-            initGame();
+    CNGuard.run('古建猜谜初始化', () => {
+        // 难度选择
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', CNGuard.guard('切换难度', () => {
+                document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const level = parseInt(btn.dataset.level, 10);
+                if (Number.isNaN(level)) {
+                    throw new Error(`难度按钮缺少有效的 data-level（${btn.dataset.level}）`);
+                }
+                gameLevel = level;
+                initGame();
+            }));
         });
-    });
-    
-    // 重新开始按钮
-    document.querySelector('.restart-btn').addEventListener('click', initGame);
-    
-    // 关闭弹窗按钮
-    document.querySelector('.close-modal').addEventListener('click', () => {
-        document.querySelector('.success-modal').style.display = 'none';
+        
+        // 重新开始按钮
+        CNGuard.requireSelector('.restart-btn', '重新开始按钮')
+            .addEventListener('click', CNGuard.guard('重新开始', initGame));
+        
+        // 关闭弹窗按钮
+        CNGuard.requireSelector('.close-modal', '关闭弹窗按钮')
+            .addEventListener('click', CNGuard.guard('关闭通关弹窗', () => {
+                CNGuard.requireSelector('.success-modal', '通关弹窗').style.display = 'none';
+                initGame();
+            }));
+        
+        // 默认选中简单难度并初始化
+        CNGuard.requireSelector('.diff-btn[data-level="3"]', '简单难度按钮').classList.add('active');
         initGame();
     });
-    
-    // 默认选中简单难度并初始化
-    document.querySelector('.diff-btn[data-level="3"]').classList.add('active');
-    initGame();
 });
