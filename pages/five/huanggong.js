@@ -1,6 +1,6 @@
 // 外层tab栏切换逻辑
 document.querySelectorAll('.tab-item').forEach(item => {
-    item.addEventListener('click', function() {
+    item.addEventListener('click', CNGuard.guard('切换顶部标签页', function() {
         // 移除所有tab的active类
         document.querySelectorAll('.tab-item').forEach(tab => tab.classList.remove('active'));
         // 给当前点击的tab加active类
@@ -10,7 +10,7 @@ document.querySelectorAll('.tab-item').forEach(item => {
         // 移除所有content的active类
         document.querySelectorAll('.content-item').forEach(content => content.classList.remove('active'));
         // 显示对应内容
-        document.getElementById(tabId).classList.add('active');
+        CNGuard.requireById(tabId, '标签页内容').classList.add('active');
         
         // 如果切换到功能tab，初始化功能图表
         if (tabId === 'function') {
@@ -25,12 +25,12 @@ document.querySelectorAll('.tab-item').forEach(item => {
         if (tabId === 'material') {
             initMaterialPieChart();
         }
-    });
+    }));
 });
 
 // 框架结构：内部tap栏按钮交互
 document.querySelectorAll('.struct-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
+    btn.addEventListener('click', CNGuard.guard('切换结构类型', function() {
         // 移除所有按钮active类
         document.querySelectorAll('.struct-btn').forEach(b => b.classList.remove('active'));
         // 给当前按钮加active类
@@ -39,10 +39,10 @@ document.querySelectorAll('.struct-btn').forEach(btn => {
         const structType = this.dataset.type;
         // 切换详情文本
         document.querySelectorAll('.detail-item').forEach(item => item.classList.remove('active'));
-        document.getElementById(`${structType}-detail`).classList.add('active');
+        CNGuard.requireById(`${structType}-detail`, '结构详情面板').classList.add('active');
         // 重新初始化图表
         initStructureCharts(structType);
-    });
+    }));
 });
 
 // 回到首页函数
@@ -54,16 +54,12 @@ function goHome() {
 // 页面加载完成后初始化默认图表
 window.onload = function() {
     // 1. 初始化建筑材料占比饼图
-    initMaterialPieChart();
+    CNGuard.run('建筑材料占比图表初始化', initMaterialPieChart);
 };
 // 民居建筑材料占比图表初始化函数
 function initMaterialPieChart() {
-    // 检查ECharts是否加载、图表容器是否存在
-    if (typeof echarts === 'undefined' || !document.getElementById('pieChart')) {
-        return;
-    }
     // 初始化ECharts实例
-    let myChart = echarts.init(document.getElementById('pieChart'));
+    let myChart = CNGuard.initChart('pieChart', '建筑材料占比图表容器');
     // 原始时代民居建筑材料占比数据
     let data = [
         { value: 40, name: '木材' },
@@ -135,14 +131,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // 1. 初始化皇宫类型占比总图表（新增强制resize+宽高校验）
 function initStructureOverviewChart() {
-    const chartDom = document.getElementById('structureOverviewPieChart');
-    if (!chartDom) return;
+    const chartDom = CNGuard.requireById('structureOverviewPieChart', '结构总览图表容器');
 
     // 强制设置容器最小宽高（避免初始宽高为0）
     chartDom.style.minWidth = '100%';
     chartDom.style.minHeight = '180px';
     
-    const myChart = echarts.init(chartDom);
+    const myChart = CNGuard.initChart(chartDom);
     const option = {
         tooltip: {
             trigger: 'item',
@@ -181,9 +176,8 @@ function initStructureOverviewChart() {
 
 // 2. 初始化框架结构图表（新增宽高强制赋值+延迟resize）
 function initStructureCharts(type) {
-    const barDom = document.getElementById('structureBarChart');
-    const pieDom = document.getElementById('structurePieChart');
-    if (!barDom || !pieDom) return;
+    const barDom = CNGuard.requireById('structureBarChart', '结构参数柱状图容器');
+    const pieDom = CNGuard.requireById('structurePieChart', '结构组成饼图容器');
 
     // 强制设置容器宽高（解决初始宽高为0的问题）
     barDom.style.width = '100%';
@@ -191,8 +185,8 @@ function initStructureCharts(type) {
     pieDom.style.width = '100%';
     pieDom.style.height = '300px';
 
-    const barChart = echarts.init(barDom);
-    const pieChart = echarts.init(pieDom);
+    const barChart = CNGuard.initChart(barDom);
+    const pieChart = CNGuard.initChart(pieDom);
 
     const dataMap = {
         'changan': {
@@ -305,30 +299,28 @@ function bindStructBtnEvent() {
     const details = document.querySelectorAll('.detail-item');
     
     btns.forEach(btn => {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', CNGuard.guard('切换结构类型', function() {
             btns.forEach(b => b.classList.remove('active'));
             details.forEach(d => d.classList.remove('active'));
             this.classList.add('active');
             const type = this.dataset.type;
-            const targetDetail = document.getElementById(`${type}-detail`);
-            if (targetDetail) {
-                targetDetail.classList.add('active');
-                initStructureCharts(type);
-                // 切换后强制触发窗口resize（兜底修复）
-                setTimeout(() => {
-                    window.dispatchEvent(new Event('resize'));
-                }, 150);
-            }
-        });
+            const targetDetail = CNGuard.requireById(`${type}-detail`, '结构详情面板');
+            targetDetail.classList.add('active');
+            initStructureCharts(type);
+            // 切换后强制触发窗口resize（兜底修复）
+            setTimeout(() => {
+                window.dispatchEvent(new Event('resize'));
+            }, 150);
+        }));
     });
 }
 
 // 初始化隋唐五代皇宫功能板块扇形图
 function initFunctionChart() {
     // 获取图表容器
-    const chartDom = document.getElementById('functionChart');
+    const chartDom = CNGuard.requireById('functionChart', '功能占比图表容器');
     // 初始化ECharts实例
-    const myChart = echarts.init(chartDom);
+    const myChart = CNGuard.initChart(chartDom);
     // 配置项
     const option = {
         title: {

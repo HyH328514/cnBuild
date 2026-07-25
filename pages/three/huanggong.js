@@ -1,11 +1,11 @@
 // 外层tab栏切换逻辑（无修改，保留原有逻辑）
 document.querySelectorAll('.tab-item').forEach(item => {
-    item.addEventListener('click', function() {
+    item.addEventListener('click', CNGuard.guard('切换顶部标签页', function() {
         document.querySelectorAll('.tab-item').forEach(tab => tab.classList.remove('active'));
         this.classList.add('active');
         const tabId = this.dataset.tab;
         document.querySelectorAll('.content-item').forEach(content => content.classList.remove('active'));
-        document.getElementById(tabId).classList.add('active');
+        CNGuard.requireById(tabId, '标签页内容').classList.add('active');
         
         if (tabId === 'function') {
             initFunctionChart();
@@ -17,19 +17,19 @@ document.querySelectorAll('.tab-item').forEach(item => {
         if (tabId === 'material') {
             initMaterialPieChart();
         }
-    });
+    }));
 });
 
 // 框架结构内部按钮交互（无修改，保留原有逻辑）
 document.querySelectorAll('.struct-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
+    btn.addEventListener('click', CNGuard.guard('切换结构类型', function() {
         document.querySelectorAll('.struct-btn').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
         const structType = this.dataset.type;
         document.querySelectorAll('.detail-item').forEach(item => item.classList.remove('active'));
-        document.getElementById(`${structType}-detail`).classList.add('active');
+        CNGuard.requireById(`${structType}-detail`, '结构详情面板').classList.add('active');
         initStructureCharts(structType);
-    });
+    }));
 });
 
 // 回到首页函数（无修改）
@@ -39,15 +39,12 @@ function goHome() {
 
 // 页面加载初始化（无修改）
 window.onload = function() {
-    initMaterialPieChart();
+    CNGuard.run('建筑材料占比图表初始化', initMaterialPieChart);
 };
 
 // 1. 建筑材料占比饼图（修改为秦汉数据）
 function initMaterialPieChart() {
-    if (typeof echarts === 'undefined' || !document.getElementById('pieChart')) {
-        return;
-    }
-    let myChart = echarts.init(document.getElementById('pieChart'));
+    let myChart = CNGuard.initChart('pieChart', '建筑材料占比图表容器');
     // 秦汉皇宫建筑材料占比数据
     let data = [
         { value: 35, name: '珍贵木材（楠木/柏木/紫檀）' },
@@ -103,9 +100,8 @@ function initMaterialPieChart() {
 
 // 2. 框架结构-秦汉皇宫类型占比（修改为咸阳宫/未央宫数据）
 function initStructureOverviewChart() {
-    const chartDom = document.getElementById('structureOverviewPieChart');
-    if (!chartDom) return;
-    const myChart = echarts.init(chartDom);
+    const chartDom = CNGuard.requireById('structureOverviewPieChart', '结构总览图表容器');
+    const myChart = CNGuard.initChart(chartDom);
     const option = {
         tooltip: {
             trigger: 'item',
@@ -160,12 +156,11 @@ function initStructureOverviewChart() {
 
 // 3. 框架结构-柱状图+饼图数据（修改为秦汉数据）
 function initStructureCharts(type) {
-    const barDom = document.getElementById('structureBarChart');
-    const pieDom = document.getElementById('structurePieChart');
-    if (!barDom || !pieDom) return;
+    const barDom = CNGuard.requireById('structureBarChart', '结构参数柱状图容器');
+    const pieDom = CNGuard.requireById('structurePieChart', '结构组成饼图容器');
     
-    const barChart = echarts.init(barDom);
-    const pieChart = echarts.init(pieDom);
+    const barChart = CNGuard.initChart(barDom);
+    const pieChart = CNGuard.initChart(pieDom);
 
     // 咸阳宫（秦代）/未央宫（汉代）数据配置
     const hemuduBarData = { // 咸阳宫（秦代）
@@ -259,9 +254,8 @@ function initStructureCharts(type) {
 
 // 4. 功能板块图表（修改为秦汉功能占比）
 function initFunctionChart() {
-    const chartDom = document.getElementById('functionChart');
-    if (!chartDom) return;
-    const myChart = echarts.init(chartDom);
+    const chartDom = CNGuard.requireById('functionChart', '功能占比图表容器');
+    const myChart = CNGuard.initChart(chartDom);
     const option = {
         title: {
             text: '秦汉皇宫功能占比',

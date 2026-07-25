@@ -199,8 +199,8 @@ const carouselNums = 5; // 每个时期的图片总数
 // 轮播图初始化函数，核心功能：根据当前时间节点和偏移量动态生成文本和图片内容，并监听滚轮事件实现切换
 function initCarousel() {
   // 替换为querySelector获取DOM（移除ID依赖）
-  const carouselContainer = document.querySelector('.myImage .carousel');
-  const carouselUl = document.querySelector('.myImage .carousel .carousel-ul');
+  const carouselContainer = CNGuard.requireSelector('.myImage .carousel', '轮播容器');
+  const carouselUl = CNGuard.requireSelector('.myImage .carousel .carousel-ul', '轮播列表');
   const itemCount = 7; // 固定7个li
 
   // 1. 初始化生成7个空li（固定数量）
@@ -215,6 +215,9 @@ function initCarousel() {
   // 2. 核心：根据偏移量生成li内容（文本+图片交替）
   function renderCarouselItems() {
     const folderName = timeNodeFolders[currentTimeIndex];
+    if (!folderName || !s_textData[folderName]) {
+      throw new Error(`时间节点索引 ${currentTimeIndex} 没有对应的内容数据`);
+    }
     const carouselItems = Array.from(carouselUl.querySelectorAll('li'));
     
     carouselItems.forEach((li, liIndex) => {
@@ -227,9 +230,13 @@ function initCarousel() {
       const isText = baseIndex % 2 === 0; // 偏移+li索引 偶数列文本，奇数列图片
       
       if (isText) {
+        const text = s_textData[folderName][textIndex];
+        if (!text) {
+          console.warn(`[cnBuild] 缺少文本数据：${folderName}[${textIndex}]，已使用占位文案`);
+        }
         // 生成文本div
         li.innerHTML = `
-          <div class="text-item">${s_textData[folderName][textIndex] || '暂无文本信息'}</div>
+          <div class="text-item">${text || '暂无文本信息'}</div>
         `;
       } else {
         // 生成图片img（修正图片路径：适配index.html在根目录的结构）
@@ -249,7 +256,7 @@ function initCarousel() {
   initCarouselImgs();
 
   // 4. 监听滚轮：同步切换文本和图片
-  carouselContainer.addEventListener('wheel', function(e) {
+  carouselContainer.addEventListener('wheel', CNGuard.guard('轮播滚动切换', function(e) {
     e.preventDefault();
     const isScrollDown = e.deltaY > 0;
     // 滚轮向下：偏移+1；向上：偏移-1
@@ -258,7 +265,7 @@ function initCarousel() {
     carouselOffset = Math.max(0, Math.min(carouselOffset, carouselNums*2 - itemCount)); // 每个时期张图（10个文本+图），显示7个li，偏移最大为10-7=3
     // 重新渲染所有li内容
     renderCarouselItems();
-  }, { passive: false });
+  }), { passive: false });
 
   // 暴露重置方法（供时间轴调用）
   window.resetCarouselItemImg = function() {
@@ -277,12 +284,12 @@ function initCarousel() {
 // ===================== 时间轴逻辑 =====================
 function initTimeline() {
   // 全部替换为querySelector获取DOM（移除所有ID）
-  const z_timeline = document.querySelector('.z_timeline');
-  const z_progressBar = document.querySelector('.z_progress-bar');
-  const z_progressIndicator = document.querySelector('.z_progress-indicator');
-  const z_progressThumb = document.querySelector('.z_progress-thumb');
-  const z_timeMarkers = document.querySelector('.z_time-markers');
-  const z_currentPeriod = document.querySelector('.z_current-period');
+  const z_timeline = CNGuard.requireSelector('.z_timeline', '时间轴容器');
+  const z_progressBar = CNGuard.requireSelector('.z_progress-bar', '时间轴进度条');
+  const z_progressIndicator = CNGuard.requireSelector('.z_progress-indicator', '时间轴进度指示器');
+  const z_progressThumb = CNGuard.requireSelector('.z_progress-thumb', '时间轴滑块');
+  const z_timeMarkers = CNGuard.requireSelector('.z_time-markers', '时间轴标记容器');
+  const z_currentPeriod = CNGuard.requireSelector('.z_current-period', '当前时期提示');
   //时间轴节点个数
   const z_totalMarks = z_timeData.length; 
   let z_currentPopup = null;       
@@ -319,19 +326,20 @@ function initTimeline() {
             <small style="font-size: 0.8rem; opacity: 0.7;">${building.description}</small>
           </div>
         `;
-        building.url = `./pages/${timeNodeFolders[index]}/${building.htmlName}`; // 构建URL路径
-        console.log(building.url);
-        z_itemEl.addEventListener('click', (e) => {
+        const folderName = timeNodeFolders[index];
+        // 缺少目录映射时 url 会拼成 undefined，这里显式置空走提示分支
+        building.url = folderName && building.htmlName
+          ? `./pages/${folderName}/${building.htmlName}`
+          : '';
+        z_itemEl.addEventListener('click', CNGuard.guard('建筑详情跳转', (e) => {
           e.stopPropagation();
           // 先判断 url ，存在就跳转，不存在则提示
           if (building.url) {
-            console.log(building.url);
             location.href = `${building.url}`;
-            
           } else {
-            alert(`暂无${item.timeLabel}${building.name}的相关页面`);
+            CNGuard.showNotice(`暂无${item.timeLabel}${building.name}的相关页面`);
           }
-        });
+        }));
         z_gridEl.appendChild(z_itemEl);
       });
       
@@ -340,13 +348,17 @@ function initTimeline() {
       z_markerEl.appendChild(z_popupEl);
       
       // 悬停事件
-      z_markerEl.addEventListener('mouseenter', z_handleMarkerMouseEnter);
-      z_markerEl.addEventListener('mouseleave', z_handleMarkerMouseLeave);
+      z_markerEl.addEventListener('mouseenter', CNGuard.guard('时间节点悬停', z_handleMarkerMouseEnter));
+      z_markerEl.addEventListener('mouseleave', CNGuard.guard('时间节点移出', z_handleMarkerMouseLeave));
       
       z_timeMarkers.appendChild(z_markerEl);
     });
     
     z_updateProgress();
+    // 轮播模块初始化失败时这些方法不存在，此处显式报错而不是抛出难以定位的 TypeError
+    if (typeof window.updateCarouselByTimeIndex !== 'function') {
+      throw new Error('轮播模块未初始化，时间轴无法联动轮播内容');
+    }
     window.updateCarouselByTimeIndex(currentTimeIndex);
   }
 
@@ -356,7 +368,7 @@ function initTimeline() {
     if (z_currentPopup) z_currentPopup.classList.remove('show');
     
     const z_marker = e.currentTarget;
-    const z_popup = z_marker.querySelector('.z_time-popup');
+    const z_popup = CNGuard.requireSelector('.z_time-popup', '时间节点弹窗', z_marker);
     z_popup.classList.add('show');
     z_currentPopup = z_popup;
     z_adjustPopupPosition(z_popup);
@@ -364,7 +376,7 @@ function initTimeline() {
 
   function z_handleMarkerMouseLeave(e) {
     const z_marker = e.currentTarget;
-    const z_popup = z_marker.querySelector('.z_time-popup');
+    const z_popup = CNGuard.requireSelector('.z_time-popup', '时间节点弹窗', z_marker);
     
     z_hoverTimer = setTimeout(() => {
       z_popup.classList.remove('show');
@@ -399,6 +411,9 @@ function initTimeline() {
     z_updateProgress();
     
     // 联动轮播图：高亮 + 复位图片
+    if (typeof window.updateCarouselByTimeIndex !== 'function' || typeof window.resetCarouselItemImg !== 'function') {
+      throw new Error('轮播模块未初始化，时间轴无法联动轮播内容');
+    }
     window.updateCarouselByTimeIndex(currentTimeIndex);
     window.resetCarouselItemImg(currentTimeIndex);
   }
@@ -428,16 +443,16 @@ function initTimeline() {
   // 时间轴滚动、点击进度条跳转、拖拽滑块、弹窗事件、点击时间标记切换等事件绑定函数
   function z_bindEvents() {
     // 时间轴区域滚动
-    z_timeline.addEventListener('wheel', z_handleGlobalWheel, { passive: false });
+    z_timeline.addEventListener('wheel', CNGuard.guard('时间轴滚动切换', z_handleGlobalWheel), { passive: false });
     
     // 点击进度条跳转
-    z_progressBar.addEventListener('click', (e) => {
+    z_progressBar.addEventListener('click', CNGuard.guard('进度条点击跳转', (e) => {
       const z_rect = z_progressBar.getBoundingClientRect();
       const z_clickX = e.clientX - z_rect.left;
       const z_clickPercent = z_clickX / z_rect.width;
       const z_targetIndex = Math.round(z_clickPercent * (z_totalMarks - 1));
       z_switchToMark(z_targetIndex);
-    });
+    }));
 
     // 拖拽滑块
     let z_isDragging = false;
@@ -445,14 +460,14 @@ function initTimeline() {
       z_isDragging = true;
       e.preventDefault();
     });
-    document.addEventListener('mousemove', (e) => {
+    document.addEventListener('mousemove', CNGuard.guard('拖拽滑块切换', (e) => {
       if (!z_isDragging) return;
       const z_rect = z_progressBar.getBoundingClientRect();
       const z_dragX = e.clientX - z_rect.left;
       const z_dragPercent = Math.min(Math.max(z_dragX / z_rect.width, 0), 1);
       const z_targetIndex = Math.round(z_dragPercent * (z_totalMarks - 1));
       z_switchToMark(z_targetIndex);
-    });
+    }));
     document.addEventListener('mouseup', () => z_isDragging = false);
     document.addEventListener('mouseleave', () => z_isDragging = false);
     
@@ -471,7 +486,7 @@ function initTimeline() {
     });
     
     // 点击时间标记切换
-    z_timeMarkers.addEventListener('click', (e) => {
+    z_timeMarkers.addEventListener('click', CNGuard.guard('时间节点点击切换', (e) => {
       // 找到最近的时间标记元素
       const marker = e.target.closest('.z_time-marker');
       if (marker) {
@@ -484,7 +499,7 @@ function initTimeline() {
       }
       // 可选：阻止事件冒泡（避免触发父元素的点击事件）
       e.stopPropagation();
-    });
+    }));
   }
    // 时间轴标记初始化与弹窗生成函数
   z_initTimeline();
@@ -492,12 +507,12 @@ function initTimeline() {
   z_bindEvents();
   
   // 隐藏提示
-  setTimeout(() => {
-    const z_hint = document.querySelector('.z_scroll-hint');
+  setTimeout(CNGuard.guard('隐藏滚动提示', () => {
+    const z_hint = CNGuard.requireSelector('.z_scroll-hint', '滚动提示');
     z_hint.style.transition = 'opacity 1s ease';
     z_hint.style.opacity = '0';
     setTimeout(() => z_hint.style.display = 'none', 1000);
-  }, 3000);
+  }), 3000);
   
   setTimeout(() => {
     z_currentPeriod.style.transition = 'opacity 1s ease';
@@ -508,8 +523,9 @@ function initTimeline() {
 
 // 页面初始化
 document.addEventListener('DOMContentLoaded', function() {
+  // 单个模块初始化失败时上报并继续初始化其余模块
   // 轮播图初始化函数，核心功能：根据当前时间节点和偏移量动态生成文本和图片内容，并监听滚轮事件实现切换
-  initCarousel();
+  CNGuard.run('轮播初始化', initCarousel);
   //时间轴相关的函数都写在它里面
-  initTimeline();
+  CNGuard.run('时间轴初始化', initTimeline);
 });
