@@ -62,14 +62,14 @@ function initGame() {
     score = 0;
     currentQuestionIndex = 0;
     document.querySelector('.score-count').textContent = score;
-    
+
     // 根据难度随机选择题目
     selectedQuestions = shuffleArray([...GJ_QUESTIONS]).slice(0, gameLevel);
-    
+
     // 新增：更新进度条和题目计数
     updateProgress();
     updateQuestionCount();
-    
+
     // 渲染当前题目
     renderCurrentQuestion();
 }
@@ -89,10 +89,10 @@ function renderCurrentQuestion() {
     const questionCard = document.querySelector('.question-card');
     const questionText = questionCard.querySelector('.question-text');
     const optionsContainer = questionCard.querySelector('.options');
-    
+
     // 清空选项容器
     optionsContainer.innerHTML = '';
-    
+
     // 如果题目已做完，显示通关弹窗
     if (currentQuestionIndex >= selectedQuestions.length) {
         // 新增：设置最终得分和等级
@@ -101,18 +101,18 @@ function renderCurrentQuestion() {
         document.querySelector('.success-modal').style.display = 'flex';
         return;
     }
-    
+
     // 获取当前题目
     const currentQ = selectedQuestions[currentQuestionIndex];
     questionText.textContent = currentQ.question;
-    
+
     // 生成选项按钮
     currentQ.options.forEach((option, index) => {
         const btn = document.createElement('button');
         btn.classList.add('option-btn');
         btn.textContent = option;
         btn.dataset.index = index;
-        
+
         // 绑定点击事件
         btn.addEventListener('click', () => checkAnswer(index, btn));
         optionsContainer.appendChild(btn);
@@ -123,10 +123,10 @@ function renderCurrentQuestion() {
 function checkAnswer(selectedIndex, btn) {
     const currentQ = selectedQuestions[currentQuestionIndex];
     const allOptions = document.querySelectorAll('.option-btn');
-    
+
     // 禁用所有选项
     allOptions.forEach(btn => btn.disabled = true);
-    
+
     // 新增：答题音效（可自行替换为实际音效链接）
     if (selectedIndex === currentQ.answer) {
         playSound('success'); // 正确音效
@@ -139,7 +139,7 @@ function checkAnswer(selectedIndex, btn) {
         // 标记正确答案
         allOptions[currentQ.answer].classList.add('correct');
     }
-    
+
     // 延迟进入下一题
     setTimeout(() => {
         currentQuestionIndex++;
@@ -182,7 +182,7 @@ function setFinalScoreLevel() {
     const scoreLevel = document.querySelector('.score-level');
     const totalScore = gameLevel * 10;
     const scoreRatio = score / totalScore;
-    
+
     if (scoreRatio === 1) {
         scoreLevel.textContent = '🏆 古建大师！';
         scoreLevel.style.color = '#8b4513';
@@ -209,16 +209,16 @@ document.addEventListener('DOMContentLoaded', () => {
             initGame();
         });
     });
-    
+
     // 重新开始按钮
     document.querySelector('.restart-btn').addEventListener('click', initGame);
-    
+
     // 关闭弹窗按钮
     document.querySelector('.close-modal').addEventListener('click', () => {
         document.querySelector('.success-modal').style.display = 'none';
         initGame();
     });
-    
+
     // 默认选中简单难度并初始化
     document.querySelector('.diff-btn[data-level="3"]').classList.add('active');
     initGame();

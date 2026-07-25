@@ -1,69 +1,11 @@
-// 外层tab栏切换逻辑
-document.querySelectorAll('.tab-item').forEach(item => {
-    item.addEventListener('click', function() {
-        // 移除所有tab的active类
-        document.querySelectorAll('.tab-item').forEach(tab => tab.classList.remove('active'));
-        // 给当前点击的tab加active类
-        this.classList.add('active');
-        // 获取当前tab对应的内容id
-        const tabId = this.dataset.tab;
-        // 移除所有content的active类
-        document.querySelectorAll('.content-item').forEach(content => content.classList.remove('active'));
-        // 显示对应内容
-        document.getElementById(tabId).classList.add('active');
-        
-        // 如果切换到功能tab，初始化功能图表
-        if (tabId === 'function') {
-            initFunctionChart();
-        }
-        // 如果切换到框架结构tab，初始化结构图表
-        if (tabId === 'structure') {
-            initStructureOverviewChart();
-            initStructureCharts('hemudu'); // 默认初始化河姆渡图表
-        }
-        //如果切换到材料tab，初始化材料图表
-        if (tabId === 'material') {
-            initMaterialPieChart();
-        }
-    });
-});
+// 页面交互与默认图表初始化（公共逻辑见 js/common/page-common.js）
+initTabbedChartPage({ defaultStructType: 'hemudu' });
 
-// 框架结构：内部tap栏按钮交互
-document.querySelectorAll('.struct-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        // 移除所有按钮active类
-        document.querySelectorAll('.struct-btn').forEach(b => b.classList.remove('active'));
-        // 给当前按钮加active类
-        this.classList.add('active');
-        // 获取结构类型
-        const structType = this.dataset.type;
-        // 切换详情文本
-        document.querySelectorAll('.detail-item').forEach(item => item.classList.remove('active'));
-        document.getElementById(`${structType}-detail`).classList.add('active');
-        // 重新初始化图表
-        initStructureCharts(structType);
-    });
-});
-
-// 回到首页函数
-function goHome() {
-    // 可根据实际需求修改跳转路径
-    window.location.href = '../../index.html';
-}
-
-// 页面加载完成后初始化默认图表
-window.onload = function() {
-    // 1. 初始化建筑材料占比饼图
-    initMaterialPieChart();
-};
 // 民居建筑材料占比图表初始化函数
 function initMaterialPieChart() {
-    // 检查ECharts是否加载、图表容器是否存在
-    if (typeof echarts === 'undefined' || !document.getElementById('pieChart')) {
-        return;
-    }
     // 初始化ECharts实例
-    let myChart = echarts.init(document.getElementById('pieChart'));
+    const myChart = createChart('pieChart');
+    if (!myChart) return;
     // 原始时代民居建筑材料占比数据
     let data = [
         { value: 52, name: '石材' },
@@ -116,17 +58,12 @@ function initMaterialPieChart() {
     // 渲染图表
     myChart.setOption(option);
 
-    // 响应窗口大小变化，图表自适应
-    window.addEventListener('resize', function() {
-        myChart.resize();
-    });
 }
 
 // 框架结构部分：初始化隋唐五代桥梁类型占比图表
 function initStructureOverviewChart() {
-    // 获取图表容器
-    const chartDom = document.getElementById('structureOverviewPieChart');
-    const myChart = echarts.init(chartDom);
+    const myChart = createChart('structureOverviewPieChart');
+    if (!myChart) return;
     // 配置项
     const option = {
         tooltip: {
@@ -177,7 +114,7 @@ function initStructureOverviewChart() {
             }
         ]
     };
-    
+
     // 渲染图表
     myChart.setOption(option);
 
@@ -186,10 +123,6 @@ function initStructureOverviewChart() {
         myChart.resize();
     }, 10);
 
-    // 响应窗口大小变化
-    window.addEventListener('resize', () => {
-        myChart.resize();
-    });
 }
 
 // 初始化框架结构图表
@@ -204,8 +137,9 @@ function initStructureCharts(type) {
     pieDom.style.width = '100%';
     pieDom.style.height = '300px';
 
-    const barChart = echarts.init(barDom);
-    const pieChart = echarts.init(pieDom);
+    const barChart = createChart('structureBarChart');
+    const pieChart = createChart('structurePieChart');
+    if (!barChart || !pieChart) return;
 
     // 隋唐五代桥梁数据配置（分类型精准数据）
     const stoneArchBarData = {
@@ -311,11 +245,6 @@ function initStructureCharts(type) {
         pieChart.resize();
     }, 10);
 
-    // 自适应窗口大小
-    window.addEventListener('resize', () => {
-        barChart.resize();
-        pieChart.resize();
-    });
 }
 
 // 页面加载完成后初始化
@@ -344,10 +273,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // 初始化功能板块扇形图（核心修改部分）
 function initFunctionChart() {
-    // 获取图表容器
-    const chartDom = document.getElementById('functionChart');
-    // 初始化ECharts实例
-    const myChart = echarts.init(chartDom);
+    const myChart = createChart('functionChart');
+    if (!myChart) return;
     // 配置项
     const option = {
         title: {
@@ -401,9 +328,4 @@ function initFunctionChart() {
     };
     // 渲染图表
     myChart.setOption(option);
-    // 自适应窗口大小
-    window.addEventListener('resize', () => {
-        myChart.resize();
-    });
 }
-
