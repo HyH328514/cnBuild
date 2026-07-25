@@ -1,0 +1,17 @@
+{
+  "name": "cnbuild",
+  "version": "1.0.0",
+  "private": true,
+  "description": "中国古建筑历史展示站点",
+  "scripts": {
+    "test": "jest",
+    "test:coverage": "jest --coverage"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jest": "^30.0.5",
+    "jest-environment-jsdom": "^30.0.5"
+  }
+}
